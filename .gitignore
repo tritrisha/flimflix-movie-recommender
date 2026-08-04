@@ -1,0 +1,8 @@
+*.pkl
+backend/similarvar.pkl
+venv/
+node_modules/
+.next/
+__pycache__/
+.env
+backend/newmd.pkl
