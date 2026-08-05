@@ -116,8 +116,8 @@ export default function Home() {
     <main className="min-h-screen bg-black text-white">
       <div className="mx-auto max-w-7xl px-6 py-8">
 
-        <h1 onClick={goHome} className="flex align-center gap-4 mb-8 left-0 text-3xl font-bold font-mono text-blue-300 hover:text-blue-600">
-          <VideoIcon size={35} /> FlimFlix
+        <h1 onClick={goHome} className="flex align-center gap-4 mb-8 left-0 text-5xl font-bold font-serif text-blue-300 hover:text-blue-600">
+          <VideoIcon size={45} /> FlimFlix
         </h1>
         <HeroBanner
             movie={selectedMovie || heroMovie}

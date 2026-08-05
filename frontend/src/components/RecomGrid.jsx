@@ -8,7 +8,7 @@ export default function RecommendationGrid({
 
   return (
     <div className="mt-10">
-      <h2 className="mb-6 text-3xl font-bold text-white">
+      <h2 className="mb-6 text-3xl font-bold text-white hover:text-blue-300 font-serif">
         Similar Movies
       </h2>
 

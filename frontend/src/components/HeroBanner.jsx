@@ -37,7 +37,7 @@ export default function HeroBanner({movie,onInfoClick,onVideoClick,getVideo,}) {
                 <img
                     src={movie.backdrop}
                     alt={movie.title}
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover "
                 />
             )}
       <div className="absolute inset-0 bg-linear-to-r from-black via-black/60 to-transparent" />
@@ -52,13 +52,13 @@ export default function HeroBanner({movie,onInfoClick,onVideoClick,getVideo,}) {
         <div className="mt-8 flex gap-4">
             <button
             onClick={() => onInfoClick(movie.id)}
-            className=" flex items-center gap-2 mt-8 font-semibold text-white">
+            className=" flex items-center gap-2 mt-8 font-semibold text-white font-mono hover:text-blue-300  ">
                 <Info size={15}/>Info
             </button>
             <button
             onClick={() => {
                 onVideoClick(movie.id)}}
-            className=" flex items-center gap-2 mt-8 font-semibold text-white">
+            className=" flex items-center gap-2 mt-8 font-semibold font-mono text-white  hover:text-blue-300">
                 <VideoIcon size={15}/>Watch
             </button>
         </div>

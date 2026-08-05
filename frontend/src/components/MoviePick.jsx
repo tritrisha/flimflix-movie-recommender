@@ -7,7 +7,6 @@ import { getRandomMovie } from "@/service/api";
 export default function MoviePick({ open, onClose, onSelectMovie }) {
     const [mood, setMood] = useState("");
     const [genre, setGenre] = useState("");
-    const [rating, setRating] = useState(7);
     const [loading, setLoading] = useState(false);
     const [rolling, setRolling] = useState(false);
     const [displayMovie, setDisplayMovie] = useState("");
@@ -35,7 +34,7 @@ export default function MoviePick({ open, onClose, onSelectMovie }) {
         setDisplayMovie(random);
         }, 100);
         console.log("Before API");
-        const movie = await getRandomMovie(mood,genre,rating );
+        const movie = await getRandomMovie(mood,genre );
         console.log("After API", movie);
         setTimeout(() => {
         clearInterval(interval);
@@ -47,7 +46,7 @@ export default function MoviePick({ open, onClose, onSelectMovie }) {
             onClose();
             setRolling(false);
         }, 1200);
-        }, 2000);
+        }, 1000);
     } catch (err) {
         console.log(err);
     } finally {

@@ -4,10 +4,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from tmdb import get_movie_details, get_popular_movies, get_movie_video
 
 app = FastAPI(title="Movie Recommendation API")
+origins = [
+    "http://localhost:3000",
+    "https://flimflix-movie-recommender.vercel.app",
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
