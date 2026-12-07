@@ -1,6 +1,6 @@
 # FlimFlix
 
-FlimFlix is a movie discovery app. Search for a film you love and find similar movies, or browse trending titles when you’re looking for something new.
+FlimFlix is a movie Recommendation app. Search for a film you love and find similar movies, or browse trending titles when you’re looking for something new.
 
 ## Features
 
