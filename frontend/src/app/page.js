@@ -1,203 +1,167 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Dices, Film, Moon, Sun } from "lucide-react";
 import SearchBar from "@/components/SearchBar";
 import PopularMovies from "@/components/PopularMovie";
 import MovieDetails from "@/components/MovieDet";
 import RecommendationGrid from "@/components/RecomGrid";
 import HeroBanner from "@/components/HeroBanner";
-import { ArrowLeft, Dice6Icon,VideoIcon } from "lucide-react";
 import VideoView from "@/components/VideoView";
 import MoviePick from "@/components/MoviePick";
-import {
-  getMovie,
-  getRecommendations,
-  getMovies,
-  getPopularMovies,
-  getMovieById,
-  getVideo
-} from "@/service/api";
+import { getMovie, getRecommendations, getMovies, getPopularMovies, getMovieById, getVideo } from "@/service/api";
+
+function toggleTheme() {
+  const root = document.documentElement;
+  const theme = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = theme;
+  try {
+    localStorage.setItem("flimflix-theme", theme);
+  } catch {}
+}
 
 export default function Home() {
   const [movie, setMovie] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [popularMovies, setPopularMovies] = useState([]);
   const [movies, setMovies] = useState([]);
+  const [catalogStatus, setCatalogStatus] = useState("loading");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [heroMovie, setHeroMovie] = useState(null);
-  const [trailerKey, setTrailerKey] = useState(null);
-  const [selectedMovie, setSelectedMovie] = useState(null);
-  const [showInfo, setShowInfo] = useState(false);
+  const [trailerError, setTrailerError] = useState("");
+  const [trailer, setTrailer] = useState(null);
   const [showPick, setShowPick] = useState(false);
+  const request = useRef(0);
+  const trailerRequest = useRef(0);
+  const content = useRef(null);
+  const heroMovie = popularMovies.find((entry) => entry.backdrop) ?? popularMovies[0];
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const movieTitles = await getMovies();
-        setMovies(movieTitles);
-
-        const popular = await getPopularMovies();
-        setPopularMovies(popular);
-        const randomMovie =popular[Math.floor(Math.random() * popular.length)];
-        setHeroMovie(randomMovie);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-
-    fetchData();
+    let active = true;
+    getMovies().then((titles) => {
+      if (active) setMovies(titles);
+    }).catch(() => {});
+    getPopularMovies().then((popular) => {
+      if (!active) return;
+      setPopularMovies(popular);
+      setCatalogStatus("ready");
+    }).catch(() => {
+      if (active) setCatalogStatus("error");
+    });
+    return () => { active = false; };
   }, []);
-  const loadMovie = async (title) => {
+
+  async function loadMovie(fetchMovie, errorMessage) {
+    const current = ++request.current;
+    trailerRequest.current++;
+    setLoading(true);
+    setError("");
+    setTrailerError("");
     try {
-      setLoading(true);
-      setError("");
-
-      const movieData = await getMovie(title);
-      const recData = await getRecommendations(title);
-
-      setMovie(movieData);
-      setSelectedMovie(movieData);
-      setShowInfo(true);
-      setRecommendations(recData);
-    } catch (err) {
-      console.error(err);
-      setMovie(null);
-      setRecommendations([]);
-      setError("Movie not found.");
+      const result = await fetchMovie();
+      if (!result?.title) throw new Error("Missing movie details");
+      const similar = await getRecommendations(result.title).catch(() => []);
+      if (current !== request.current) return;
+      setMovie(result);
+      setRecommendations(similar);
+      requestAnimationFrame(() => {
+        if (current !== request.current) return;
+        content.current?.focus({ preventScroll: true });
+        content.current?.scrollIntoView({ block: "start" });
+      });
+    } catch {
+      if (current === request.current) setError(errorMessage);
     } finally {
-      setLoading(false);
+      if (current === request.current) setLoading(false);
     }
-  };
-  
+  }
 
-  const handleSearch = (title) => {
-    loadMovie(title);
-  };
-  const loadPopularMovie = async (id) => {
+  const loadTitle = (title) => loadMovie(() => getMovie(title), "Couldn’t find that movie. Try another title.");
+  const loadId = (id) => loadMovie(() => getMovieById(id), "Couldn’t load this movie. Please try again.");
+
+  function goHome() {
+    request.current++;
+    trailerRequest.current++;
+    setMovie(null);
+    setRecommendations([]);
+    setLoading(false);
+    setError("");
+    setTrailerError("");
+    window.scrollTo(0, 0);
+  }
+
+  async function playTrailer(selected) {
+    const current = ++trailerRequest.current;
+    setTrailerError("");
     try {
-      setLoading(true);
-      setError("");
-      const movieData = await getMovieById(id);
-      setMovie(movieData);
-      setSelectedMovie(movieData);
-      setShowInfo(true);
-      try {
-        const recData = await getRecommendations(movieData.title);
-        console.log("Recommendations:", recData);
-        setRecommendations(recData);
-      } catch (err) {
-        console.log("Recommendation Error:", err);
-        setRecommendations([]);
-      }
-
-    } catch (err) {
-      console.log("Movie Error:", err);
-      setMovie(null);
-      setRecommendations([]);
-      setError("Failed to load movie.");
-    } finally {
-      setLoading(false);
+      const video = await getVideo(selected.id);
+      if (current !== trailerRequest.current) return;
+      if (!video?.key) throw new Error("Missing trailer");
+      setTrailer({ key: video.key, title: selected.title });
+    } catch {
+      if (current === trailerRequest.current) setTrailerError("A trailer is currently unavailable for this movie.");
     }
-  };
-
-  const goHome = () => {
-      setMovie(null);
-      setSelectedMovie(null);
-      setShowInfo(false);
-      setRecommendations([]);
-      setError("");
-  };
+  }
 
   return (
-  <main className="min-h-screen bg-black text-white">
-    <div className="mx-auto max-w-7xl px-4 md:px-6 py-6">
-      <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-        <h1
-          onClick={goHome}
-          className="flex cursor-pointer items-center gap-3 text-3xl md:text-5xl font-bold font-serif text-blue-300 hover:text-blue-600 transition">
-          <VideoIcon size={40} />
-          FlimFlix
-        </h1>
-        <div className="flex w-full md:w-auto items-center gap-3">
-          <div className="flex-1 md:w-96">
-            <SearchBar
-              movies={movies}
-              onSearch={handleSearch}/>
-          </div>
-          <button
-            onClick={() => setShowPick(true)}
-            className="rounded-lg bg-purple-700 p-3 text-white transition hover:bg-purple-600">
-            <Dice6Icon size={24} />
+    <>
+      <header className="site-header">
+        <div className="shell header-inner">
+          <button className="wordmark" onClick={goHome} aria-label="FlimFlix home">
+            <span className="brand-icon"><Film size={17} aria-hidden="true" /></span>
+            FlimFlix<span className="wordmark-dot">.</span>
           </button>
+          <SearchBar movies={movies} onSearch={loadTitle} />
+          <div className="header-actions">
+            <button className="button button-picker" onClick={() => setShowPick(true)}>
+              <Dices size={17} aria-hidden="true" /> Surprise me
+            </button>
+            <button className="button theme-toggle" onClick={toggleTheme}>
+              <span className="theme-dark-action">
+                <Moon size={17} aria-hidden="true" />
+                <span className="sr-only">Switch to dark theme</span>
+              </span>
+              <span className="theme-light-action">
+                <Sun size={17} aria-hidden="true" />
+                <span className="sr-only">Switch to light theme</span>
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
-      <HeroBanner
-        movie={selectedMovie || heroMovie}
-        onInfoClick={loadPopularMovie}
-        onVideoClick={async (id) => {
-          const trailer = await getVideo(id);
-          if (trailer?.key) {
-            setTrailerKey(trailer.key);
-          }
-        }}
-        getVideo={async (id) => {
-          const trailer = await getVideo(id);
-          return trailer?.key || null;
-        }}
-      />
-      <VideoView
-        tkey={trailerKey}
-        onClose={() => setTrailerKey(null)}
-      />
-      {loading && (
-        <div className="flex justify-center py-10">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-600 border-t-white"></div>
+      </header>
+      <main className="shell main-content">
+        <div className="feedback" aria-live="polite">
+          {loading && <p>Loading movie…</p>}
+          {error && <p>{error}</p>}
         </div>
-      )}
-      {!loading && error && (
-        <p className="text-center text-lg text-red-500">
-          {error}
-        </p>
-      )}
-      {!loading && (
-        <>
-          {!movie && (
-            <PopularMovies
-              movies={popularMovies}
-              onMovieClick={loadPopularMovie}/>
-          )}
-          {movie && (
-            <>
-              <button
-                onClick={goHome}
-                className="my-6 rounded-lg bg-gray-800 px-4 py-2 transition hover:bg-gray-700">
-                <ArrowLeft />
-              </button>
-              {showInfo && (
-                <MovieDetails movie={selectedMovie} />
-              )}
-              {recommendations.length > 0 ? (
-                <RecommendationGrid
-                  recommendations={recommendations}
-                  onMovieClick={loadMovie}
-                />
-              ) : (
-                <div className="mt-10 rounded-lg bg-gray-900 p-6 text-center text-gray-400">
-                  Recommendations are not available for this movie in the current ML dataset.
-                </div>
-              )}
-            </>
-          )}
-        </>
-      )}
-      <MoviePick
-        open={showPick}
-        onClose={() => setShowPick(false)}
-        onSelectMovie={(movie) => {
-          loadMovie(movie.title);
-        }}
-      />
-    </div>
-  </main>
-)
+        {movie ? (
+          <div className="movie-view" ref={content} tabIndex={-1}>
+            <button className="back-link" onClick={goHome}>
+              <ArrowLeft size={16} aria-hidden="true" /> Back to discover
+            </button>
+            <MovieDetails movie={movie} onTrailer={playTrailer} trailerError={trailerError} />
+            {recommendations.length ? (
+              <RecommendationGrid recommendations={recommendations} onMovieClick={loadTitle} />
+            ) : (
+              <section className="film-section">
+                <h2>Similar films</h2>
+                <p className="muted">No recommendations are available for this film yet.</p>
+              </section>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="intro">
+              <h1>Find your next <em>favorite.</em></h1>
+              <p>Search for a film you love to discover what to watch next.</p>
+            </div>
+            {heroMovie && <HeroBanner key={heroMovie.id} movie={heroMovie} previewPaused={Boolean(trailer) || showPick} onInfoClick={loadId} onVideoClick={playTrailer} trailerError={trailerError} />}
+            <PopularMovies movies={popularMovies} onMovieClick={loadId} status={catalogStatus} />
+          </>
+        )}
+      </main>
+      {trailer && <VideoView trailer={trailer} onClose={() => setTrailer(null)} />}
+      <MoviePick open={showPick} onClose={() => setShowPick(false)} onSelectMovie={({ title }) => loadTitle(title)} />
+    </>
+  );
 }

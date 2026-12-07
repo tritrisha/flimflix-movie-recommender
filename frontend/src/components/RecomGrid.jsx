@@ -1,27 +1,12 @@
 import MovieCard from "./MovieCard";
 
-export default function RecommendationGrid({
-  recommendations,
-  onMovieClick,
-}) {
-  if (!recommendations.length) return null;
-
+export default function RecommendationGrid({ recommendations, onMovieClick }) {
   return (
-    <div className="mt-10">
-      <h2 className="mb-6 text-3xl font-bold text-white hover:text-blue-300 font-serif">
-        Similar Movies
-      </h2>
-
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-        {recommendations.map((movie) => (
-          <MovieCard
-            key={movie.id}
-            movie={movie}
-            onMovieClick={onMovieClick}
-            clickValue="title"
-          />
-        ))}
+    <section className="film-section" aria-labelledby="similar-title">
+      <h2 id="similar-title">Similar films</h2>
+      <div className="film-grid">
+        {recommendations.map((movie) => <MovieCard key={movie.id} movie={movie} onMovieClick={onMovieClick} />)}
       </div>
-    </div>
+    </section>
   );
 }

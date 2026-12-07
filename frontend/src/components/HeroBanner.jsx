@@ -1,68 +1,73 @@
 import { useEffect, useState } from "react";
-import { Info, VideoIcon } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
+import { getVideo } from "@/service/api";
 
-export default function HeroBanner({movie,onInfoClick,onVideoClick,getVideo,}) {
-    const [hover, setHover] = useState(false);
-    const [videoKey, setVideoKey] = useState(null);
+export default function HeroBanner({ movie, onInfoClick, onVideoClick, trailerError, previewPaused }) {
+  const [hovering, setHovering] = useState(false);
+  const [trailerKey, setTrailerKey] = useState(null);
 
-    useEffect(() => {
-        if (!hover || !movie) return;
-        const timer = setTimeout(async () => {
-        const key = await getVideo(movie.id);
-        if (key) {
-            setVideoKey(key);
-        }
-        }, 1000);
-        return () => clearTimeout(timer);
-    }, [hover, movie, getVideo]);
+  useEffect(() => {
+    if (!hovering || previewPaused || trailerKey) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const video = await getVideo(movie.id);
+        if (active && video?.key) setTrailerKey(video.key);
+      } catch {
+        // Keep the backdrop visible if the preview cannot be loaded.
+      }
+    }, 1000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [hovering, movie.id, previewPaused, trailerKey]);
 
-    if (!movie) return null;
+  const showPreview = hovering && trailerKey && !previewPaused;
+
   return (
-        <div
-            onMouseEnter={() => setHover(true)}
-            onMouseLeave={() => {
-                setHover(false);
-                setVideoKey(null);
-            }}
-            className="relative h-[75vh] w-full overflow-hidden rounded-2xl"
-        >
-            {videoKey ? (
-                <iframe
-                    className="absolute inset-0 h-full w-full"
-                   src={`https://www.youtube.com/embed/${videoKey}?autoplay=1&mute=1&controls=0&loop=1&playlist=${videoKey}&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&fs=0&disablekb=1`}
-                    allow="autoplay"
-                    allowFullScreen
-                />
-            ) : (
-                <img
-                    src={movie.backdrop}
-                    alt={movie.title}
-                    className="absolute inset-0 h-full w-full object-cover "
-                />
-            )}
-      <div className="absolute inset-0 bg-linear-to-r from-black via-black/60 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent" />
-
-      <div className="absolute bottom-16 left-10 max-w-xl z-10">
-        <h1 className="text-6xl font-black">{movie.title}</h1>
-
-        <p className="mt-6 text-lg text-gray-200">
-          {movie.overview}
-        </p>
-        <div className="mt-8 flex gap-4">
-            <button
-            onClick={() => onInfoClick(movie.id)}
-            className=" flex items-center gap-2 mt-8 font-semibold text-white font-mono hover:text-blue-300  ">
-                <Info size={15}/>Info
-            </button>
-            <button
-            onClick={() => {
-                onVideoClick(movie.id)}}
-            className=" flex items-center gap-2 mt-8 font-semibold font-mono text-white  hover:text-blue-300">
-                <VideoIcon size={15}/>Watch
-            </button>
+    <section
+      className="feature"
+      aria-labelledby="feature-title"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setHovering(true);
+        }
+      }}
+      onPointerLeave={() => setHovering(false)}
+    >
+      {movie.backdrop && (
+        // eslint-disable-next-line @next/next/no-img-element -- TMDB artwork URLs come from the configured API.
+        <img className="feature-art" src={movie.backdrop} alt="" fetchPriority="high" />
+      )}
+      {showPreview && (
+        <div className="feature-preview" aria-hidden="true">
+          <iframe
+            title={movie.title + " muted trailer preview"}
+            tabIndex={-1}
+            src={`https://www.youtube.com/embed/${encodeURIComponent(trailerKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(trailerKey)}&playsinline=1`}
+            allow="autoplay"
+          />
         </div>
+      )}
+      <div className="feature-content">
+        <p className="eyebrow">In the spotlight</p>
+        <h2 id="feature-title">{movie.title}</h2>
+        {movie.release_date && <p className="feature-year">{movie.release_date.slice(0, 4)}</p>}
+        {movie.overview && <p className="feature-overview">{movie.overview}</p>}
+        <div className="feature-actions">
+          <button className="button button-light" onClick={() => onInfoClick(movie.id)}>
+            View film <ArrowUpRight size={16} aria-hidden="true" />
+          </button>
+          <button className="button button-ghost" onClick={() => {
+            setHovering(false);
+            onVideoClick(movie);
+          }}>
+            <Play size={15} aria-hidden="true" /> Trailer
+          </button>
+        </div>
+        {trailerError && <p className="trailer-error" role="status">{trailerError}</p>}
       </div>
-    </div>
+    </section>
   );
 }
